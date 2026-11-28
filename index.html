@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sim Peixes | Elite da Piscicultura e Pesca</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        .bg-sim-blue { background-color: #0056b3; }
+        .text-sim-blue { color: #0056b3; }
+        .border-sim-blue { border-color: #0056b3; }
+        
+        /* Partículas Canvas */
+        #particles-js {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .product-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .product-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease-out;
+        }
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .cart-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #ef4444;
+            color: white;
+            font-size: 10px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- TELA DE LOGIN (Sempre a primeira) -->
+    <section id="page-login" class="page active relative h-screen w-full flex items-center justify-center overflow-hidden bg-sim-blue">
+        <canvas id="particles-js"></canvas>
+        
+        <div class="relative z-10 glass p-8 rounded-3xl shadow-2xl w-full max-w-md mx-4 text-center">
+            <div class="bg-sim-blue p-4 rounded-2xl inline-block mb-6 shadow-lg">
+                <i data-lucide="fish" class="text-white w-10 h-10"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Sim Peixes</h1>
+            <p class="text-gray-600 mb-8">Acesse o portal do produtor e pescador</p>
+            
+            <form onsubmit="handleLogin(event)" class="space-y-5">
+                <div class="text-left">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 ml-1">E-mail ou Usuário</label>
+                    <input type="text" id="user" required class="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-sim-blue outline-none transition-all" placeholder="exemplo@email.com">
+                </div>
+                <div class="text-left">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1 ml-1">Senha</label>
+                    <input type="password" id="pass" required class="w-full p-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-sim-blue outline-none transition-all" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full bg-sim-blue text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg uppercase tracking-wider">Entrar no Sistema</button>
+            </form>
+            <p class="mt-6 text-sm text-gray-500">Não tem acesso? <a href="#" class="text-sim-blue font-bold hover:underline">Solicite ao suporte</a></p>
+        </div>
+    </section>
+
+    <!-- HEADER (Oculto no login) -->
+    <header id="main-header" class="hidden bg-white shadow-sm sticky top-0 z-50">
+        <div class="bg-sim-blue text-white text-center py-1 text-xs font-medium">
+            🚀 Distribuição Nacional | 💳 6x Sem Juros | 📦 Pagamento na Entrega Disponível
+        </div>
+        <nav class="container mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2 cursor-pointer" onclick="showPage('home')">
+                <div class="bg-sim-blue p-2 rounded-lg">
+                    <i data-lucide="fish" class="text-white w-6 h-6"></i>
+                </div>
+                <span class="text-2xl font-bold text-sim-blue tracking-tighter">SIM<span class="text-gray-600">PEIXES</span></span>
+            </div>
+
+            <div class="hidden md:flex items-center gap-8 font-medium text-gray-600">
+                <a href="javascript:void(0)" onclick="showPage('home')" class="hover:text-sim-blue transition">Início</a>
+                <a href="javascript:void(0)" onclick="showPage('shop')" class="hover:text-sim-blue transition">Loja</a>
+                <a href="javascript:void(0)" onclick="showPage('faq')" class="hover:text-sim-blue transition">Guia Técnico</a>
+                <a href="javascript:void(0)" onclick="showPage('contact')" class="hover:text-sim-blue transition">Contato</a>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button onclick="showPage('cart')" class="relative p-2 text-gray-600 hover:text-sim-blue transition">
+                    <i data-lucide="shopping-cart"></i>
+                    <span id="cart-count" class="cart-badge">0</span>
+                </button>
+                <button onclick="handleLogout()" class="p-2 text-gray-600 hover:text-red-600 transition">
+                    <i data-lucide="log-out"></i>
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-content">
+        
+        <!-- HOME PAGE -->
+        <section id="page-home" class="page container mx-auto px-4 py-12">
+            <div class="relative h-[500px] rounded-3xl overflow-hidden bg-sim-blue flex items-center text-white mb-16 shadow-2xl">
+                <img src="https://images.unsplash.com/photo-1524700608663-9a6777779471?auto=format&fit=crop&q=80&w=1600" class="absolute inset-0 w-full h-full object-cover opacity-30" alt="Piscicultura">
+                <div class="relative z-10 px-12 max-w-3xl">
+                    <h1 class="text-5xl font-bold mb-6 leading-tight">A Elite da Piscicultura <br>e Pesca Profissional</h1>
+                    <p class="text-xl mb-10 opacity-90">Alevinos de alta genética, equipamentos de ponta e a linha náutica mais completa do Brasil.</p>
+                    <button onclick="showPage('shop')" class="bg-white text-sim-blue px-10 py-4 rounded-full font-bold hover:bg-gray-100 transition-all shadow-xl flex items-center gap-2 w-fit">
+                        Explorar Catálogo <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-white p-8 rounded-3xl shadow-sm border-t-4 border-sim-blue text-center">
+                    <i data-lucide="shield-check" class="text-sim-blue w-12 h-12 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-bold mb-2">Garantia de Vida</h3>
+                    <p class="text-gray-500">95% de garantia de chegada com saúde para todos os alevinos.</p>
+                </div>
+                <div class="bg-white p-8 rounded-3xl shadow-sm border-t-4 border-sim-blue text-center">
+                    <i data-lucide="truck" class="text-sim-blue w-12 h-12 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-bold mb-2">Logística Express</h3>
+                    <p class="text-gray-500">Envios térmicos especializados para qualquer lugar do Brasil.</p>
+                </div>
+                <div class="bg-white p-8 rounded-3xl shadow-sm border-t-4 border-sim-blue text-center">
+                    <i data-lucide="banknote" class="text-sim-blue w-12 h-12 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-bold mb-2">Pagamento Flexível</h3>
+                    <p class="text-gray-500">Até 6x sem juros ou pagamento seguro na entrega do produto.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SHOP PAGE -->
+        <section id="page-shop" class="page container mx-auto px-4 py-12">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-12 gap-6">
+                <h2 class="text-4xl font-bold text-gray-800">Catálogo Premium</h2>
+                <div class="flex flex-wrap justify-center gap-2" id="category-filters">
+                    <button onclick="filterProducts('all', event)" class="category-pill active px-5 py-2 rounded-full border border-sim-blue text-sm font-medium transition-all bg-sim-blue text-white">Todos</button>
+                    <button onclick="filterProducts('vivos', event)" class="category-pill px-5 py-2 rounded-full border border-sim-blue text-sm font-medium transition-all hover:bg-sim-blue hover:text-white">Alevinos</button>
+                    <button onclick="filterProducts('molinetes', event)" class="category-pill px-5 py-2 rounded-full border border-sim-blue text-sm font-medium transition-all hover:bg-sim-blue hover:text-white">Molinetes</button>
+                    <button onclick="filterProducts('varas', event)" class="category-pill px-5 py-2 rounded-full border border-sim-blue text-sm font-medium transition-all hover:bg-sim-blue hover:text-white">Varas</button>
+                    <button onclick="filterProducts('barcos', event)" class="category-pill px-5 py-2 rounded-full border border-sim-blue text-sm font-medium transition-all hover:bg-sim-blue hover:text-white">Barcos</button>
+                    <button onclick="filterProducts('insumos', event)" class="category-pill px-5 py-2 rounded-full border border-sim-blue text-sm font-medium transition-all hover:bg-sim-blue hover:text-white">Insumos</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8" id="product-grid">
+                <!-- Products injected by JS -->
+            </div>
+        </section>
+
+        <!-- FAQ PAGE -->
+        <section id="page-faq" class="page container mx-auto px-4 py-12">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">Guia Técnico de Aquicultura</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">Informações essenciais para a gestão eficiente de tanques e escolha de espécies.</p>
+            </div>
+            <div class="max-w-3xl mx-auto space-y-4" id="faq-container">
+                <!-- FAQ injected by JS -->
+            </div>
+        </section>
+
+        <!-- CONTACT PAGE -->
+        <section id="page-contact" class="page container mx-auto px-4 py-12">
+            <div class="grid md:grid-cols-2 gap-16 items-center">
+                <div>
+                    <h2 class="text-4xl font-bold mb-6">Suporte Especializado</h2>
+                    <p class="text-gray-600 mb-10 text-lg">Precisa de ajuda para calcular a densidade de estocagem ou escolher o barco ideal? Nossa equipe técnica está à disposição.</p>
+                    <div class="space-y-6">
+                        <div class="flex items-center gap-4 p-5 bg-white rounded-2xl shadow-sm border-l-4 border-sim-blue">
+                            <i data-lucide="phone" class="text-sim-blue w-6 h-6"></i>
+                            <span class="font-medium">(62) 99999-9999</span>
+                        </div>
+                        <div class="flex items-center gap-4 p-5 bg-white rounded-2xl shadow-sm border-l-4 border-sim-blue">
+                            <i data-lucide="mail" class="text-sim-blue w-6 h-6"></i>
+                            <span class="font-medium">contato@simpeixes.com.br</span>
+                        </div>
+                        <div class="flex items-center gap-4 p-5 bg-white rounded-2xl shadow-sm border-l-4 border-sim-blue">
+                            <i data-lucide="map-pin" class="text-sim-blue w-6 h-6"></i>
+                            <span class="font-medium">Central de Distribuição - Goiás, Brasil</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-10 rounded-3xl shadow-2xl border border-gray-100">
+                    <form class="space-y-5" onsubmit="event.preventDefault(); alert('Sua solicitação foi enviada! Um técnico entrará em contato em breve.')">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Nome Completo</label>
+                            <input type="text" class="w-full p-3 border rounded-xl focus:ring-2 focus:ring-sim-blue outline-none transition-all" placeholder="Ex: João Silva">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">E-mail</label>
+                            <input type="email" class="w-full p-3 border rounded-xl focus:ring-2 focus:ring-sim-blue outline-none transition-all" placeholder="joao@email.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Assunto</label>
+                            <select class="w-full p-3 border rounded-xl focus:ring-2 focus:ring-sim-blue outline-none transition-all">
+                                <option>Compra de Alevinos</option>
+                                <option>Equipamentos/Barcos</option>
+                                <option>Consultoria Técnica</option>
+                                <option>Outros</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2">Mensagem</label>
+                            <textarea class="w-full p-3 border rounded-xl focus:ring-2 focus:ring-sim-blue outline-none transition-all h-32" placeholder="Descreva sua necessidade..."></textarea>
+                        </div>
+                        <button class="w-full bg-sim-blue text-white py-4 rounded-xl font-bold hover:bg-blue-700 transition-all shadow-lg uppercase tracking-wide">Enviar Solicitação</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- CART PAGE -->
+        <section id="page-cart" class="page container mx-auto px-4 py-12">
+            <h2 class="text-3xl font-bold mb-10 text-center">Seu Pedido</h2>
+            <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-xl overflow-hidden border border-gray-100">
+                <div id="cart-items" class="p-8 space-y-6">
+                    <!-- Cart items injected by JS -->
+                </div>
+                <div class="p-8 bg-gray-50 border-t flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div class="text-3xl font-bold">Total: <span id="cart-total" class="text-sim-blue">R$ 0,00</span></div>
+                    <button onclick="checkout()" class="bg-sim-blue text-white px-12 py-4 rounded-full font-bold hover:bg-blue-700 transition-all shadow-lg uppercase tracking-wider">Finalizar Pedido</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-900 text-white py-16 mt-20">
+        <div class="container mx-auto px-4 grid md:grid-cols-4 gap-12">
+            <div class="col-span-1 md:col-span-2">
+                <div class="flex items-center gap-2 mb-6">
+                    <i data-lucide="fish" class="text-sim-blue w-8 h-8"></i>
+                    <span class="text-3xl font-bold tracking-tighter">SIM<span class="text-gray-400">PEIXES</span></span>
+                </div>
+                <p class="text-gray-400 max-w-md leading-relaxed">Líder em fornecimento de insumos e tecnologia para a piscicultura brasileira. Nosso compromisso é com a produtividade e a saúde do seu plantel.</p>
+            </div>
+            <div>
+                <h4 class="font-bold text-lg mb-6">Navegação</h4>
+                <ul class="text-gray-400 space-y-3 text-sm">
+                    <li><a href="javascript:void(0)" onclick="showPage('home')" class="hover:text-white transition">Início</a></li>
+                    <li><a href="javascript:void(0)" onclick="showPage('shop')" class="hover:text-white transition">Loja de Insumos</a></li>
+                    <li><a href="javascript:void(0)" onclick="showPage('faq')" class="hover:text-white transition">Guia Técnico</a></li>
+                    <li><a href="javascript:void(0)" onclick="showPage('contact')" class="hover:text-white transition">Contato</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="font-bold text-lg mb-6">Conecte-se</h4>
+                <div class="flex gap-4">
+                    <a href="#" class="p-3 bg-gray-800 rounded-full hover:bg-sim-blue transition-all"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+                    <a href="#" class="p-3 bg-gray-800 rounded-full hover:bg-sim-blue transition-all"><i data-lucide="facebook" class="w-5 h-5"></i></a>
+                    <a href="#" class="p-3 bg-gray-800 rounded-full hover:bg-sim-blue transition-all"><i data-lucide="phone" class="w-5 h-5"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="container mx-auto px-4 mt-16 pt-8 border-t border-gray-800 text-center text-gray-500 text-xs">
+            &copy; 2026 Sim Peixes - Especialistas em Piscicultura. Todos os direitos reservados.
+        </div>
+    </footer>
+
+    <script>
+        // DATA
+        const products = [
+            // Alevinos
+            { id: 1, name: 'Alevinos Tilápia Gift', category: 'vivos', price: 180.00, img: 'https://images.unsplash.com/photo-1524700608663-9a6777779471?auto=format&fit=crop&q=80&w=400', desc: 'Revertida 97% macho. Crescimento acelerado.' },
+            { id: 2, name: 'Alevinos Tambacu', category: 'vivos', price: 140.00, img: 'https://images.unsplash.com/photo-1524700608663-9a6777779471?auto=format&fit=crop&q=80&w=400', desc: 'Excelente aceitação de mercado e rusticidade.' },
+            { id: 3, name: 'Alevinos Pintado Real', category: 'vivos', price: 210.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Espécie nobre com alto valor agregado.' },
+            { id: 4, name: 'Alevinos Piau-açu', category: 'vivos', price: 160.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Ideal para tanques com maior volume de água.' },
+            { id: 5, name: 'Alevinos Curimbatá', category: 'vivos', price: 130.00, img: 'https://images.unsplash.com/photo-1524700608663-9a6777779471?auto=format&fit=crop&q=80&w=400', desc: 'Alta eficiência em sistemas de engorda.' },
+            { id: 6, name: 'Alevinos Tambatinga', category: 'vivos', price: 150.00, img: 'https://images.unsplash.com/photo-1535591271162-617773377712?auto=format&fit=crop&q=80&w=400', desc: 'Híbrido resistente com ótimo ganho de peso.' },
+            { id: 7, name: 'Alevinos Pirarucu', category: 'vivos', price: 250.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'O gigante da Amazônia. Alta demanda gourmet.' },
+            { id: 8, name: 'Alevinos Dourado', category: 'vivos', price: 280.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Espécie exótica de alto valor e beleza.' },
+            
+            // Molinetes (10 variedades)
+            { id: 101, name: 'Shimano Stella SW', category: 'molinetes', price: 4200.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'O topo de linha mundial. Vedação total.' },
+            { id: 102, name: 'Daiwa Saltist', category: 'molinetes', price: 1800.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Potência bruta para pesca oceânica.' },
+            { id: 103, name: 'Penn Battle III', category: 'molinetes', price: 950.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Resistência extrema e drag suave.' },
+            { id: 104, name: 'Abu Garcia Revo', category: 'molinetes', price: 1100.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Precisão cirúrgica para arremessos.' },
+            { id: 105, name: 'Shimano Stradic', category: 'molinetes', price: 1400.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Equilíbrio perfeito entre peso e força.' },
+            { id: 106, name: 'Daiwa BG', category: 'molinetes', price: 750.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'O cavalo de batalha da pesca esportiva.' },
+            { id: 107, name: 'Pflueger President', category: 'molinetes', price: 600.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Suavidade incrível para iniciantes e pros.' },
+            { id: 108, name: 'Okuma Ceymar', category: 'molinetes', price: 450.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Custo-benefício imbatível.' },
+            { id: 109, name: 'Shimano Vanford', category: 'molinetes', price: 2100.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Leveza extrema em carbono.' },
+            { id: 110, name: 'Daiwa Lexa', category: 'molinetes', price: 1300.00, img: 'https://images.unsplash.com/photo-1615211631397-763773377712?auto=format&fit=crop&q=80&w=400', desc: 'Ideal para grandes peixes de couro.' },
+
+            // Varas (10 variedades)
+            { id: 201, name: 'Vara Carbono Ultra-Light', category: 'varas', price: 850.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Sensibilidade máxima para peixes pequenos.' },
+            { id: 202, name: 'Vara Heavy Duty Bass', category: 'varas', price: 1200.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Potência bruta para tirar peixes do mato.' },
+            { id: 203, name: 'Vara Telescópica Pro', category: 'varas', price: 600.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Praticidade no transporte sem perder força.' },
+            { id: 204, name: 'Vara de Fibra de Vidro', category: 'varas', price: 350.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Indestrutível, ideal para pesca bruta.' },
+            { id: 205, name: 'Vara Graphite X', category: 'varas', price: 1500.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Tecnologia aeroespacial para arremessos longos.' },
+            { id: 206, name: 'Vara para Pirarucu', category: 'varas', price: 1800.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Reforço triplo para os gigantes da Amazônia.' },
+            { id: 207, name: 'Vara Spinning Versátil', category: 'varas', price: 450.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'A vara ideal para qualquer situação.' },
+            { id: 208, name: 'Vara Fly Fishing Pro', category: 'varas', price: 2200.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Equilíbrio perfeito para a pesca com mosca.' },
+            { id: 209, name: 'Vara Carbono Nano', category: 'varas', price: 1100.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Extremamentelight para pesca técnica.' },
+            { id: 210, name: 'Vara Heavy Pirarucu', category: 'varas', price: 1900.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Máxima resistência para peixes acima de 100kg.' },
+
+            // Barcos (Até 10 mil)
+            { id: 301, name: 'Barco Alumínio 5m Standard', category: 'barcos', price: 6500.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Leve, resistente e ideal para rios estreitos.' },
+            { id: 302, name: 'Barco Alumínio 6m Pesca Pro', category: 'barcos', price: 8900.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Espaço otimizado para equipamentos de pesca.' },
+            { id: 303, name: 'Canoa de Alumínio Reforçada', category: 'barcos', price: 3200.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Ideal para pequenos lagos e represas.' },
+            { id: 304, name: 'Barco Bote Inflável Premium', category: 'barcos', price: 4500.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Portátil, seguro e fácil de transportar.' },
+            { id: 305, name: 'Barco Alumínio 4m Compact', category: 'barcos', price: 5100.00, img: 'https://images.unsplash.com/photo-1544551763-46707f259676?auto=format&fit=crop&q=80&w=400', desc: 'Equilíbrio perfeito entre tamanho e estabilidade.' },
+
+            // Insumos
+            { id: 401, name: 'Ração Inicial Premium 25kg', category: 'insumos', price: 180.00, img: 'https://images.unsplash.com/photo-1594489428504-5c047355f775?auto=format&fit=crop&q=80&w=400', desc: 'Nutrição balanceada para alevinos.' },
+            { id: 402, name: 'Kit Teste Labcon Completo', category: 'insumos', price: 250.00, img: 'https://images.unsplash.com/photo-1576086213369-97a306d36557?auto=format&fit=crop&q=80&w=400', desc: 'pH, Amônia, Nitrito e Oxigênio.' },
+            { id: 403, name: 'Aerador Chafariz 1.5CV', category: 'insumos', price: 1200.00, img: 'https://images.unsplash.com/photo-1583212292454-1be677787f77?auto=format&fit=crop&q=80&w=400', desc: 'Máxima oxigenação para tanques.' },
+        ];
+
+        const faqs = [
+            { q: 'Como funciona o pagamento na entrega?', a: 'Você escolhe os produtos, finaliza o pedido e realiza o pagamento via Pix ou Cartão no momento em que nosso transportador entrega a mercadoria em sua propriedade.' },
+            { q: 'Qual a garantia dos alevinos?', a: 'Garantimos 95% de chegada com vida. Caso ocorra mortalidade acima disso, realizamos a reposição imediata dos animais.' },
+            { q: 'Os barcos vêm com motor?', a: 'Nossos barcos de até 10 mil são vendidos apenas o casco. Temos parceiros para a venda de motores de popa caso deseje.' },
+            { q: 'Quais as formas de parcelamento?', a: 'Parcelamos em até 6x sem juros no cartão de crédito para qualquer item do catálogo.' },
+        ];
+
+        let cart = [];
+
+        // NAVIGATION
+        function showPage(pageId) {
+            document.querySelectorAll('.page').forEach(p => {
+                p.classList.add('hidden');
+                p.classList.remove('active');
+            });
+            const target = document.getElementById('page-' + pageId);
+            target.classList.remove('hidden');
+            target.classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        // LOGIN LOGIC
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('user').value;
+            const pass = document.getElementById('pass').value;
+            
+            if(user && pass) {
+                document.getElementById('page-login').classList.add('hidden');
+                document.getElementById('main-header').classList.remove('hidden');
+                showPage('home');
+            }
+        }
+
+        function handleLogout() {
+            document.getElementById('main-header').classList.add('hidden');
+            showPage('login');
+            document.getElementById('page-login').classList.remove('hidden');
+        }
+
+        // SHOP LOGIC
+        function renderProducts(filter = 'all') {
+            const grid = document.getElementById('product-grid');
+            grid.innerHTML = '';
+            
+            const filtered = filter === 'all' ? products : products.filter(p => p.category === filter);
+            
+            filtered.forEach(p => {
+                grid.innerHTML += `
+                    <div class="product-card bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
+                        <img src="${p.img}" class="w-full h-56 object-cover" alt="${p.name}">
+                        <div class="p-6 flex flex-col flex-grow">
+                            <div class="flex justify-between items-start mb-2">
+                                <h3 class="font-bold text-gray-800 text-lg leading-tight">${p.name}</h3>
+                                <span class="bg-blue-50 text-sim-blue text-xs font-bold px-2 py-1 rounded-lg uppercase">${p.category}</span>
+                            </div>
+                            <p class="text-gray-500 text-sm mb-6 flex-grow">${p.desc}</p>
+                            <div class="flex justify-between items-center mt-auto">
+                                <span class="text-2xl font-bold text-sim-blue">R$ ${p.price.toFixed(2)}</span>
+                                <button onclick="addToCart(${p.id})" class="bg-sim-blue text-white p-3 rounded-xl hover:bg-blue-700 transition-all shadow-md">
+                                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+
+        function filterProducts(cat, event) {
+            document.querySelectorAll('.category-pill').forEach(b => {
+                b.classList.remove('active', 'bg-sim-blue', 'text-white');
+                b.classList.add('hover:bg-sim-blue', 'hover:text-white');
+            });
+            event.target.classList.add('active', 'bg-sim-blue', 'text-white');
+            renderProducts(cat);
+        }
+
+        // CART LOGIC
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            cart.push(product);
+            updateCart();
+        }
+
+        function updateCart() {
+            const count = document.getElementById('cart-count');
+            const itemsDiv = document.getElementById('cart-items');
+            const totalDiv = document.getElementById('cart-total');
+            
+            count.innerText = cart.length;
+            itemsDiv.innerHTML = '';
+            
+            let total = 0;
+            cart.forEach((item, index) => {
+                total += item.price;
+                itemsDiv.innerHTML += `
+                    <div class="flex justify-between items-center p-5 bg-gray-50 rounded-2xl border border-gray-100">
+                        <div class="flex items-center gap-4">
+                            <img src="${item.img}" class="w-16 h-16 object-cover rounded-xl">
+                            <div>
+                                <p class="font-bold text-gray-800">${item.name}</p>
+                                <p class="text-sm text-sim-blue font-semibold">R$ ${item.price.toFixed(2)}</p>
+                            </div>
+                        </div>
+                        <button onclick="removeFromCart(${index})" class="text-gray-400 hover:text-red-500 transition-all">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            
+            totalDiv.innerText = `R$ ${total.toFixed(2)}`;
+            lucide.createIcons();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateCart();
+        }
+
+        function checkout() {
+            if(cart.length === 0) return alert('Seu carrinho está vazio!');
+            alert('Pedido processado com sucesso!\n\nForma de Pagamento: Na Entrega\n\nNossa equipe entrará em contato via WhatsApp para agendar a entrega.');
+            cart = [];
+            updateCart();
+            showPage('home');
+        }
+
+        // PARTICLES SYSTEM
+        function initParticles() {
+            const canvas = document.getElementById('particles-js');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.size = Math.random() * 3 + 1;
+                    this.speedX = Math.random() * 1 - 0.5;
+                    this.speedY = Math.random() * 1 - 0.5;
+                    this.color = 'rgba(255, 255, 255, 0.5)';
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    if (this.x > canvas.width) this.x = 0;
+                    if (this.x < 0) this.x = canvas.width;
+                    if (this.y > canvas.height) this.y = 0;
+                    if (this.y < 0) this.y = canvas.height;
+                }
+                draw() {
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            for (let i = 0; i < 100; i++) particles.push(new Particle());
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                requestAnimationFrame(animate);
+            }
+            animate();
+        }
+
+        // INIT
+        window.onload = () => {
+            initParticles();
+            renderProducts();
+            renderFAQ();
+            lucide.createIcons();
+        };
+
+        function renderFAQ() {
+            const container = document.getElementById('faq-container');
+            faqs.forEach(f => {
+                container.innerHTML += `
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:border-sim-blue transition-all">
+                        <h4 class="font-bold text-sim-blue mb-2 flex items-center gap-2">
+                            <i data-lucide="help-circle" class="w-5 h-5"></i> ${f.q}
+                        </h4>
+                        <p class="text-gray-600 leading-relaxed">${f.a}</p>
+                    </div>
+                `;
+            });
+            lucide.createIcons();
+        }
+    </script>
+</body>
+</html>
